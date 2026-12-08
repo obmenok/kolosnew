@@ -265,13 +265,55 @@
         }
         h += "</div>";
 
-        // Сведения об участке и план участка (из static/img/plots/)
+        // Сведения об участке, электроснабжение, Росреестр (права) и план участка
         var feeRate = (state.site && state.site.rates && state.site.rates.fee_per_m2) || 5;
+        var powerText = pl.city
+          ? "напрямую от городских сетей"
+          : ({ kolos1: "от сети СНТ «Колос-1»", city: "напрямую от городских сетей", unknown: "уточняется" }[pl.power_source] || "уточняется");
+        var elecNote = {
+          1: "нет подключения",
+          2: "подключён, счётчик в границах, не используется",
+          3: "подключён, счётчик в границах, используется",
+          4: "подключён, счётчик вынесен, не используется",
+          5: "подключён, счётчик вынесен, используется"
+        }[pl.electrification];
+        if (elecNote && !pl.city) powerText += " (" + elecNote + ")";
+
+        var rightsHtml = "";
+        if (pStatic) {
+          if (pStatic.rights == null) {
+            rightsHtml = '<span class="mut">данные отсутствуют</span>';
+          } else {
+            var rList = pStatic.rights.filter(function (r) { return r.kind === "right"; });
+            var eList = pStatic.rights.filter(function (r) { return r.kind === "encumbrance"; });
+            if (!rList.length && !eList.length) {
+              rightsHtml = '<span class="mut">записи о правах отсутствуют</span>';
+            } else {
+              rightsHtml = rList.length
+                ? rList.map(function (r) {
+                    return '<div>' + esc(r.type) + ' <span class="small num">№ ' + esc(r.number) + " от " + esc(r.date) + "</span></div>";
+                  }).join("")
+                : '<span class="mut">отсутствуют</span>';
+            }
+          }
+        }
+        var encList = (pStatic && Array.isArray(pStatic.rights))
+          ? pStatic.rights.filter(function (r) { return r.kind === "encumbrance"; })
+          : [];
+
         h += '<div class="card"><div class="card-h"><h3>Сведения об участке № ' + pl.plot_no + "</h3></div><div class=\"kv\">" +
           '<div class="k">Кадастровый №</div><div class="v num">' + esc(pl.cadastral || (pStatic && pStatic.cadastral) || "—") + "</div>" +
           '<div class="k">Площадь</div><div class="v num">' + pl.area + " м²</div>" +
           (pl.street1 ? '<div class="k">Улица</div><div class="v">' + esc(pl.street1) + (pl.street2 ? " / " + esc(pl.street2) : "") + "</div>" : "") +
           '<div class="k">Годовой взнос (' + feeRate + ' ₽/м²)</div><div class="v num">' + rub0(Math.round(pl.area * feeRate * 100)) + "</div>" +
+          '<div class="k">Электроснабжение</div><div class="v">' + esc(powerText) + "</div>" +
+          (pStatic && pStatic.cadastral_cost ? '<div class="k">Кадастровая стоимость</div><div class="v num">' + rub(Math.round(pStatic.cadastral_cost * 100)) + (pStatic.cost_date ? ' <span class="small">(на ' + esc(pStatic.cost_date) + ")</span>" : "") + "</div>" : "") +
+          (pStatic && pStatic.address ? '<div class="k">Адрес (Росреестр)</div><div class="v">' + esc(pStatic.address) + "</div>" : "") +
+          (pStatic && pStatic.use ? '<div class="k">Вид использования</div><div class="v">' + esc(pStatic.use) + "</div>" : "") +
+          (rightsHtml ? '<div class="k">Сведения о правах</div><div class="v">' + rightsHtml + "</div>" : "") +
+          (encList.length ? '<div class="k">Ограничения</div><div class="v">' + encList.map(function (r) {
+            return '<div style="color:var(--warn)">' + esc(r.type) + ' <span class="small num">№ ' + esc(r.number) + " от " + esc(r.date) + "</span></div>";
+          }).join("") + "</div>" : "") +
           "</div>";
         if (pStatic && pStatic.image) {
           var imgSrc = "static/img/plots/" + encodeURIComponent(pStatic.image);
