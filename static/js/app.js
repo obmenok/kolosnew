@@ -755,7 +755,7 @@
       var yrs = pData.open_fees.map(function (f) { return f.year; });
       state.qr = {
         amountKop: pData.penalties.total_accrued_kop,
-        purpose: "ПЕНИ ЗА ПРОСРОЧКУ ВЗНОСОВ УЧАСТОК № " + pData.plot.plot_no + (yrs.length ? " ЗА " + yrs.join(", ") : ""),
+        purpose: "ПЕНИ ЗА ПРОСРОЧКУ, УЧАСТОК №" + pData.plot.plot_no + (yrs.length ? " ЗА " + yrs.join(", ") : ""),
         title: "Оплата пеней за просрочку",
         detail: "По п. 7.6 Устава на сегодня"
       };
@@ -804,7 +804,7 @@
         var kop = Math.round(kwh * elTar * 100);
         state.qr = {
           amountKop: kop,
-          purpose: "ЭЛЕКТРОЭНЕРГИЯ Т1:" + t1 + " Т2:" + t2 + " (" + kwh + " КВТ*Ч) УЧАСТОК № " + pData.plot.plot_no,
+          purpose: "ЭЛЕКТРОЭНЕРГИЯ, УЧАСТОК №" + pData.plot.plot_no + ", Т1=" + t1 + ", Т2=" + t2,
           title: "Оплата электроэнергии",
           detail: t1 + " → " + t2 + " (" + kwh + " кВт·ч × " + String(elTar).replace(".", ",") + " ₽)"
         };
