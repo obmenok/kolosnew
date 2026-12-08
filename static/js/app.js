@@ -816,12 +816,50 @@
   $("planDialogClose").onclick = function () { $("planDialog").close(); };
   $("planDialog").onclick = function (e) { if (e.target === this) this.close(); };
 
+  // Лаконичные векторные иконки погоды под светлый фон (по кодам OpenWeatherMap 01..50 d/n)
+  function weatherSvg(code) {
+    var c = String(code || "03d");
+    var k = c.slice(0, 2), night = c.slice(2) === "n";
+    var cloud = '<path d="M6.5 18h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 9.4 3.8 3.8 0 0 0 6.5 18Z" fill="#e2e8f0" stroke="#475569"/>';
+    var cloudUp = '<path d="M6.5 14.5h11a3.2 3.2 0 0 0 .45-6.36A4.7 4.7 0 0 0 8.4 6.7 3.5 3.5 0 0 0 6.5 14.5Z" fill="#e2e8f0" stroke="#475569"/>';
+    var sunSmall = '<circle cx="16.5" cy="7.5" r="3" fill="#fef3c7" stroke="#d97706"/>' +
+      '<path d="M16.5 2.5v1M21.5 7.5h-1M20 4l-.7.7M13 4l.7.7" stroke="#d97706"/>';
+    var moonSmall = '<path d="M18.6 9.8a4 4 0 0 1-4.8-4.8 4 4 0 1 0 4.8 4.8Z" fill="#e2e8f0" stroke="#475569"/>';
+    var inner = "";
+    if (k === "01") {
+      inner = night
+        ? '<path d="M18.5 14.8A6.5 6.5 0 0 1 9.2 5.5a6.5 6.5 0 1 0 9.3 9.3Z" fill="#e2e8f0" stroke="#475569"/>'
+        : '<circle cx="12" cy="12" r="4" fill="#fef3c7" stroke="#d97706"/>' +
+          '<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" stroke="#d97706"/>';
+    } else if (k === "02") {
+      inner = (night ? moonSmall : sunSmall) + cloud;
+    } else if (k === "03") {
+      inner = cloud;
+    } else if (k === "04") {
+      inner = '<path d="M10.5 13h8a2.8 2.8 0 0 0 .35-5.58 4 4 0 0 0-7.7-.8" fill="#cbd5e1" stroke="#64748b"/>' +
+        '<path d="M5.5 18.5h10a3.2 3.2 0 0 0 .45-6.36 4.5 4.5 0 0 0-8.65-1.2 3.4 3.4 0 0 0-1.8 7.56Z" fill="#e2e8f0" stroke="#475569"/>';
+    } else if (k === "09") {
+      inner = cloudUp + '<path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3" stroke="#0284c7"/>';
+    } else if (k === "10") {
+      inner = (night ? moonSmall : sunSmall) + cloudUp + '<path d="M9.5 17.5l-1 3M14.5 17.5l-1 3" stroke="#0284c7"/>';
+    } else if (k === "11") {
+      inner = cloudUp + '<path d="M13 14.5l-2 3.5h2.5l-1.5 3.5" stroke="#d97706"/>';
+    } else if (k === "13") {
+      inner = cloudUp + '<path d="M8.5 17.5v3M7.2 18.3l2.6 1.4M9.8 18.3l-2.6 1.4M15.5 17.5v3M14.2 18.3l2.6 1.4M16.8 18.3l-2.6 1.4" stroke="#0284c7" stroke-width="1.5"/>';
+    } else if (k === "50") {
+      inner = '<path d="M4 9h14M6 13h14M4 17h12" stroke="#64748b"/>';
+    } else {
+      inner = cloud;
+    }
+    return '<svg viewBox="0 0 24 24">' + inner + "</svg>";
+  }
+
   // Погода в Кирове / Дороничах
   if (window.Weather) {
     Weather.load().then(function (w) {
       if (!w) return;
       $("weather-temp").textContent = w.temperature + " °C";
-      $("weather-icon").src = "static/img/weather/" + encodeURIComponent(w.code) + ".png";
+      $("weather-icon").innerHTML = weatherSvg(w.code);
       $("weather").hidden = false;
     }).catch(function () {});
   }
