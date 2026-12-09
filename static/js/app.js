@@ -631,20 +631,28 @@
       "</div>";
 
       if (state.bankMode === "cats") {
+        var fmtPct = function (kop, total) {
+          if (!kop || !total) return "0 %";
+          var raw = kop * 100 / total;
+          if (raw < 1) {
+            var d = Math.max(0.1, Math.round(raw * 10) / 10);
+            return d.toFixed(1).replace(".", ",") + " %";
+          }
+          return Math.round(raw) + " %";
+        };
         var renderCatGroup = function (title, list, total, colColor) {
           if (!list || !list.length) return "";
           var out = '<div class="bk-sec-t"><span>' + title + '</span><span class="num">' + rub(total) + "</span></div>" +
-            '<div class="tbl-wrap"><table class="tbl"><tr><th>Статья</th><th class="r">Доля</th><th class="r">Сумма</th></tr>';
+            '<div class="tbl-wrap"><table class="tbl"><tr><th>Статья</th><th class="r">Сумма</th></tr>';
           list.forEach(function (x) {
-            var pct = total > 0 ? Math.round(x.kop * 100 / total) : 0;
-            out += '<tr><td><div>' + esc(x.name) + '</div><div class="small num">' + x.cnt + ' опер.</div></td>' +
-              '<td class="r num" style="color:var(--mut);white-space:nowrap">' + pct + ' %</td>' +
-              '<td class="r num" style="font-weight:600;color:' + colColor + ';white-space:nowrap">' + rub(x.kop) + "</td></tr>";
+            out += '<tr><td><div><b>' + esc(x.name) + '</b></div><div class="small num">' + x.cnt + ' опер.</div></td>' +
+              '<td class="r num" style="white-space:nowrap"><div style="font-weight:600;color:' + colColor + '">' + rub(x.kop) + '</div>' +
+              '<div class="small">' + fmtPct(x.kop, total) + "</div></td></tr>";
           });
           out += "</table></div>";
           return out;
         };
-        h += renderCatGroup("Расходы по счёту", bData.by_cat_exp, bData.expense_kop, "var(--ink)");
+        h += renderCatGroup("Расходы по счёту", bData.by_cat_exp, bData.expense_kop, "var(--bad)");
         h += renderCatGroup("Поступления на счёт", bData.by_cat_inc, bData.income_kop, "var(--ok)");
       } else if (state.bankMode === "months") {
         var ms = bData.by_month || [];
