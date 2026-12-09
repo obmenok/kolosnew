@@ -256,9 +256,11 @@
         h += '<div class="card"><div class="card-h"><h3>Последние оплаты</h3>' +
           (pData.updated ? '<span class="small">данные на ' + ruDate(pData.updated) + "</span>" : "") + "</div>";
         if (pData.payments && pData.payments.length) {
-          h += '<div class="tbl-wrap"><table class="tbl"><tr><th>Дата</th><th>Назначение</th><th>Способ</th><th class="r">Сумма</th></tr>' +
+          h += '<div class="tbl-wrap"><table class="tbl"><tr><th>Дата</th><th>Назначение</th><th class="r">Сумма</th></tr>' +
             pData.payments.map(function (x) {
-              return "<tr><td class=\"num\">" + ruDate(x.d) + "</td><td>" + esc(x.c) + '</td><td><span class="chip">' + (x.acc === "cash" ? "касса" : "банк") + '</span></td><td class="r" style="color:var(--ok);font-weight:600">' + rub(x.a_kop) + "</td></tr>";
+              return '<tr><td class="num" style="white-space:nowrap">' + ruDate(x.d) + "</td><td><div>" + esc(x.c) + "</div>" +
+                (x.info ? '<div class="small num">' + esc(x.info) + "</div>" : "") +
+                '</td><td class="r" style="color:var(--ok);font-weight:600;white-space:nowrap">' + rub(x.a_kop) + "</td></tr>";
             }).join("") + "</table></div>";
         } else {
           h += '<div class="mut">Оплат в базе пока нет.</div>';
