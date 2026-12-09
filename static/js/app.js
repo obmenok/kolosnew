@@ -33,7 +33,16 @@
     plotErr: null,
     feeMode: "all",      // all | pick | advance
     pickedYears: {},
-    qr: null             // { amountKop, purpose, title, detail }
+    qr: null,            // { amountKop, purpose, title, detail }
+    bankYear: 0,
+    bankCache: {},
+    bankLoading: false,
+    bankErr: null,
+    bankMode: "cats",    // cats | months | ops
+    bankOpFilter: "all", // all | exp | inc
+    bankQ: "",
+    bankLimit: 30,
+    bankOpen: null
   };
 
   try {
@@ -141,6 +150,35 @@
       state.siteErr = "Не удалось загрузить свежие данные СНТ. Показаны базовые реквизиты.";
       render();
     });
+  }
+
+  function loadBank(year) {
+    var yr = Number(year) || state.bankYear || 0;
+    if (yr && state.bankCache[yr]) {
+      state.bankYear = yr;
+      state.bankErr = null;
+      render();
+      return;
+    }
+    state.bankLoading = true;
+    state.bankErr = null;
+    render();
+    var q = yr ? ("?year=" + encodeURIComponent(yr)) : "";
+    fetch(API + "/public/bank" + q)
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        state.bankLoading = false;
+        if (!j.ok) throw new Error(j.error || "Ошибка загрузки");
+        state.bankYear = j.year;
+        state.bankCache[j.year] = j;
+        state.bankErr = null;
+        render();
+      })
+      .catch(function () {
+        state.bankLoading = false;
+        state.bankErr = "Не удалось загрузить движение по расчётному счёту.";
+        render();
+      });
   }
 
   function selectPlot(no) {
@@ -567,6 +605,115 @@
     }
     h += "</div>";
 
+    // Движение по расчётному счёту (строго bank, без наличных и без ПДн)
+    var bData = state.bankYear ? state.bankCache[state.bankYear] : null;
+    var MONTHS_RU = ["", "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+    h += '<div class="card"><div class="card-h"><h3>Движение по расчётному счёту</h3>';
+    if (bData && bData.years && bData.years.length) {
+      h += '<div class="seg">' + bData.years.map(function (y) {
+        return '<button type="button" class="bkYrBtn' + (y === bData.year ? " on" : "") + '" data-y="' + y + '">' + y + "</button>";
+      }).join("") + "</div>";
+    }
+    h += "</div>";
+    if (state.bankLoading && !bData) {
+      h += '<div class="mut">Загружаю данные по расчётному счёту…</div>';
+    } else if (state.bankErr && !bData) {
+      h += '<div class="mut" style="color:var(--bad)">' + esc(state.bankErr) + ' <button type="button" class="btn sm" id="bkRetry">Повторить</button></div>';
+    } else if (bData) {
+      h += '<div class="bk-kpi">' +
+        '<div class="bk-kpi-box"><div class="small">Поступило (' + bData.year + ')</div><div class="v num" style="color:var(--ok)">+' + rub(bData.income_kop) + "</div></div>" +
+        '<div class="bk-kpi-box"><div class="small">Расходы (' + bData.year + ')</div><div class="v num" style="color:var(--bad)">−' + rub(bData.expense_kop) + "</div></div>" +
+      "</div>";
+      h += '<div class="seg" style="width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;margin-bottom:8px">' +
+        '<button type="button" class="bkModeBtn' + (state.bankMode === "cats" ? " on" : "") + '" data-m="cats">По статьям</button>' +
+        '<button type="button" class="bkModeBtn' + (state.bankMode === "months" ? " on" : "") + '" data-m="months">По месяцам</button>' +
+        '<button type="button" class="bkModeBtn' + (state.bankMode === "ops" ? " on" : "") + '" data-m="ops">Операции</button>' +
+      "</div>";
+
+      if (state.bankMode === "cats") {
+        var renderCatGroup = function (title, list, total, cls, pfx) {
+          if (!list || !list.length) return "";
+          var out = '<div class="bk-sec-t"><span>' + title + '</span><span class="num">' + rub(total) + "</span></div>";
+          list.forEach(function (x, i) {
+            var pct = total > 0 ? Math.round(x.kop * 100 / total) : 0;
+            var w = Math.max(3, pct);
+            var key = pfx + "_" + i;
+            var open = state.bankOpen === key;
+            out += '<button type="button" class="bk-row bkOpenRow" data-k="' + key + '">' +
+              '<div class="bk-row-top"><span>' + esc(x.name) + '</span><b class="num" style="white-space:nowrap">' + rub(x.kop) + "</b></div>" +
+              '<div class="bk-bar-row"><div class="bk-track"><div class="bk-fill ' + cls + '" style="width:' + w + '%"></div></div><span class="bk-pct num">' + pct + "%</span></div>" +
+              (open ? '<div class="small" style="margin-top:6px">Операций за год: ' + x.cnt + " · средняя сумма: " + rub(Math.round(x.kop / Math.max(1, x.cnt))) + "</div>" : "") +
+            "</button>";
+          });
+          return out;
+        };
+        h += '<div class="small" style="margin-bottom:4px">Нажмите на статью, чтобы увидеть количество операций</div>';
+        h += renderCatGroup("Расходы по счёту", bData.by_cat_exp, bData.expense_kop, "exp", "e");
+        h += renderCatGroup("Поступления на счёт", bData.by_cat_inc, bData.income_kop, "inc", "i");
+      } else if (state.bankMode === "months") {
+        var ms = bData.by_month || [];
+        var maxM = ms.reduce(function (mx, m) { return Math.max(mx, m.inc_kop, m.exp_kop); }, 1);
+        h += '<div class="small" style="margin-bottom:6px">Нажмите на месяц, чтобы увидеть основные расходы</div>';
+        ms.forEach(function (m, i) {
+          var mm = parseInt(String(m.ym || "").slice(5, 7), 10) || 0;
+          var label = (MONTHS_RU[mm] || m.ym) + " " + String(m.ym || "").slice(0, 4);
+          var wInc = m.inc_kop > 0 ? Math.max(3, Math.round(m.inc_kop * 100 / maxM)) : 0;
+          var wExp = m.exp_kop > 0 ? Math.max(3, Math.round(m.exp_kop * 100 / maxM)) : 0;
+          var key = "m_" + i;
+          var open = state.bankOpen === key;
+          var topTxt = (m.top_exp && m.top_exp.length)
+            ? ("Основные расходы: " + m.top_exp.map(function (t) { return t.name + " " + rub0(t.kop); }).join(", "))
+            : "Расходов в этом месяце не было";
+          h += '<button type="button" class="bk-row bkOpenRow" data-k="' + key + '">' +
+            '<div class="bk-row-top"><b>' + esc(label) + '</b><span class="num small" style="white-space:nowrap">' +
+              '<span style="color:var(--ok);font-weight:600">+' + rub0(m.inc_kop) + '</span> / <span style="color:var(--bad);font-weight:600">−' + rub0(m.exp_kop) + "</span>" +
+            "</span></div>" +
+            '<div style="display:grid;gap:4px;margin-top:6px">' +
+              '<div class="bk-track"><div class="bk-fill inc" style="width:' + wInc + '%"></div></div>' +
+              '<div class="bk-track"><div class="bk-fill exp" style="width:' + wExp + '%"></div></div>' +
+            "</div>" +
+            (open ? '<div class="small" style="margin-top:6px">' + esc(topTxt) + " · всего операций: " + m.cnt + "</div>" : "") +
+          "</button>";
+        });
+      } else {
+        var qLow = state.bankQ.trim().toLowerCase();
+        var flt = (bData.ops || []).filter(function (o) {
+          if (state.bankOpFilter !== "all" && o.type !== state.bankOpFilter) return false;
+          if (qLow) {
+            var hay = (o.cat + " " + o.who + " " + o.info + " " + ruDate(o.d)).toLowerCase();
+            if (hay.indexOf(qLow) < 0) return false;
+          }
+          return true;
+        });
+        h += '<div class="bk-ops-bar">' +
+          '<div class="seg">' +
+            '<button type="button" class="bkFltBtn' + (state.bankOpFilter === "all" ? " on" : "") + '" data-f="all">Все</button>' +
+            '<button type="button" class="bkFltBtn' + (state.bankOpFilter === "exp" ? " on" : "") + '" data-f="exp">Расходы</button>' +
+            '<button type="button" class="bkFltBtn' + (state.bankOpFilter === "inc" ? " on" : "") + '" data-f="inc">Приходы</button>' +
+          "</div>" +
+          '<input id="bkSearch" type="search" class="field" value="' + esc(state.bankQ) + '" placeholder="Поиск: ТБО, Энергосбыт, участок 10…">' +
+        "</div>";
+        if (flt.length) {
+          h += '<div class="small" style="margin-bottom:6px">Найдено операций: ' + flt.length + "</div><div>";
+          flt.slice(0, state.bankLimit).forEach(function (o) {
+            h += '<div class="bk-op"><div class="bk-op-l">' +
+              '<div><b>' + esc(o.cat) + "</b></div>" +
+              '<div class="small">' + esc(o.who) + " · " + ruDate(o.d) + (o.info ? " · " + esc(o.info) : "") + "</div>" +
+              '</div><div class="bk-op-amt num" style="color:' + (o.type === "inc" ? "var(--ok)" : "var(--bad)") + '">' +
+              (o.type === "inc" ? "+" : "−") + rub(o.kop) + "</div></div>";
+          });
+          h += "</div>";
+          if (flt.length > state.bankLimit) {
+            h += '<div style="margin-top:10px;text-align:center"><button type="button" class="btn sm" id="bkMore">Показать ещё (' + Math.min(30, flt.length - state.bankLimit) + " из " + (flt.length - state.bankLimit) + ")</button></div>";
+          }
+        } else {
+          h += '<div class="mut" style="padding:10px 0">По вашему фильтру операций не найдено.</div>';
+        }
+      }
+      h += '<div class="small" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">Отражены операции по банковскому расчётному счёту СНТ «Колос-1» (без персональных данных).</div>';
+    }
+    h += "</div>";
+
     h += '<div class="card"><div class="card-h"><h3>Банковские реквизиты СНТ</h3><button type="button" class="btn sm" id="copyBankBtn">Скопировать</button></div><div class="kv">' +
       '<div class="k">Получатель</div><div class="v">' + esc(d.recipient) + "</div>" +
       '<div class="k">ИНН / КПП</div><div class="v num">' + esc(d.inn) + " / " + esc(d.kpp) + "</div>" +
@@ -655,6 +802,7 @@
       b.classList.toggle("on", b.getAttribute("data-tab") === t);
     });
     try { history.replaceState(null, "", "#" + t); } catch (e) {}
+    if (t === "fin" && !state.bankYear && !state.bankLoading) loadBank(0);
     render();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -834,6 +982,31 @@
     });
 
     // Finance handlers
+    if ($("bkRetry")) $("bkRetry").onclick = function () { loadBank(state.bankYear); };
+    document.querySelectorAll(".bkYrBtn").forEach(function (b) {
+      b.onclick = function () {
+        state.bankOpen = null;
+        state.bankLimit = 30;
+        loadBank(Number(b.dataset.y));
+      };
+    });
+    document.querySelectorAll(".bkModeBtn").forEach(function (b) {
+      b.onclick = function () { state.bankMode = b.dataset.m; state.bankOpen = null; render(); };
+    });
+    document.querySelectorAll(".bkOpenRow").forEach(function (b) {
+      b.onclick = function () { state.bankOpen = state.bankOpen === b.dataset.k ? null : b.dataset.k; render(); };
+    });
+    document.querySelectorAll(".bkFltBtn").forEach(function (b) {
+      b.onclick = function () { state.bankOpFilter = b.dataset.f; state.bankLimit = 30; render(); };
+    });
+    if ($("bkSearch")) $("bkSearch").oninput = function () {
+      state.bankQ = this.value;
+      state.bankLimit = 30;
+      render();
+      var el = $("bkSearch");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    };
+    if ($("bkMore")) $("bkMore").onclick = function () { state.bankLimit += 30; render(); };
     if ($("copyBankBtn")) $("copyBankBtn").onclick = function () {
       var d = getPayDetails();
       copyText([
@@ -911,5 +1084,6 @@
 
   render();
   loadSite();
+  if (state.tab === "fin") loadBank(0);
   if (state.plotNo) selectPlot(state.plotNo);
 })();
