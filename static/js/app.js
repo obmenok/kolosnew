@@ -645,7 +645,7 @@
           var out = '<div class="bk-sec-t"><span>' + title + "</span></div><div>";
           list.forEach(function (x) {
             out += '<div class="bk-op"><div class="bk-op-l">' +
-              '<div><b>' + esc(x.name) + '</b></div>' +
+              '<div class="bk-op-t">' + esc(x.name) + '</div>' +
               '<div class="small num">' + x.cnt + ' опер.</div>' +
               '</div><div class="bk-op-amt num" style="text-align:right">' +
               '<div style="color:' + colColor + '">' + rub(x.kop) + '</div>' +
@@ -698,7 +698,7 @@
           h += '<div class="small" style="margin-bottom:6px">Найдено операций: ' + flt.length + "</div><div>";
           flt.slice(0, state.bankLimit).forEach(function (o) {
             h += '<div class="bk-op"><div class="bk-op-l">' +
-              '<div><b>' + esc(o.cat) + "</b></div>" +
+              '<div class="bk-op-t">' + esc(o.cat) + "</div>" +
               '<div class="small">' + esc(o.who) + " · " + ruDate(o.d) + (o.info ? " · " + esc(o.info) : "") + "</div>" +
               '</div><div class="bk-op-amt num" style="color:' + (o.type === "inc" ? "var(--ok)" : "var(--bad)") + '">' +
               (o.type === "inc" ? "+" : "−") + rub(o.kop) + "</div></div>";
