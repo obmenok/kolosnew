@@ -642,7 +642,7 @@
         };
         var renderCatGroup = function (title, list, total, colColor) {
           if (!list || !list.length) return "";
-          var out = '<div class="bk-sec-t"><span>' + title + '</span><span class="num">' + rub(total) + "</span></div><div>";
+          var out = '<div class="bk-sec-t"><span>' + title + "</span></div><div>";
           list.forEach(function (x) {
             out += '<div class="bk-op"><div class="bk-op-l">' +
               '<div><b>' + esc(x.name) + '</b></div>' +
