@@ -631,50 +631,41 @@
       "</div>";
 
       if (state.bankMode === "cats") {
-        var renderCatGroup = function (title, list, total, cls, pfx) {
+        var renderCatGroup = function (title, list, total, colColor) {
           if (!list || !list.length) return "";
-          var out = '<div class="bk-sec-t"><span>' + title + '</span><span class="num">' + rub(total) + "</span></div>";
-          list.forEach(function (x, i) {
+          var out = '<div class="bk-sec-t"><span>' + title + '</span><span class="num">' + rub(total) + "</span></div>" +
+            '<div class="tbl-wrap"><table class="tbl"><tr><th>Статья</th><th class="r">Доля</th><th class="r">Сумма</th></tr>';
+          list.forEach(function (x) {
             var pct = total > 0 ? Math.round(x.kop * 100 / total) : 0;
-            var w = Math.max(3, pct);
-            var key = pfx + "_" + i;
-            var open = state.bankOpen === key;
-            out += '<button type="button" class="bk-row bkOpenRow" data-k="' + key + '">' +
-              '<div class="bk-row-top"><span>' + esc(x.name) + '</span><b class="num" style="white-space:nowrap">' + rub(x.kop) + "</b></div>" +
-              '<div class="bk-bar-row"><div class="bk-track"><div class="bk-fill ' + cls + '" style="width:' + w + '%"></div></div><span class="bk-pct num">' + pct + "%</span></div>" +
-              (open ? '<div class="small" style="margin-top:6px">Операций за год: ' + x.cnt + " · средняя сумма: " + rub(Math.round(x.kop / Math.max(1, x.cnt))) + "</div>" : "") +
-            "</button>";
+            out += '<tr><td><div>' + esc(x.name) + '</div><div class="small num">' + x.cnt + ' опер.</div></td>' +
+              '<td class="r num" style="color:var(--mut);white-space:nowrap">' + pct + ' %</td>' +
+              '<td class="r num" style="font-weight:600;color:' + colColor + ';white-space:nowrap">' + rub(x.kop) + "</td></tr>";
           });
+          out += "</table></div>";
           return out;
         };
-        h += '<div class="small" style="margin-bottom:4px">Нажмите на статью, чтобы увидеть количество операций</div>';
-        h += renderCatGroup("Расходы по счёту", bData.by_cat_exp, bData.expense_kop, "exp", "e");
-        h += renderCatGroup("Поступления на счёт", bData.by_cat_inc, bData.income_kop, "inc", "i");
+        h += renderCatGroup("Расходы по счёту", bData.by_cat_exp, bData.expense_kop, "var(--ink)");
+        h += renderCatGroup("Поступления на счёт", bData.by_cat_inc, bData.income_kop, "var(--ok)");
       } else if (state.bankMode === "months") {
         var ms = bData.by_month || [];
-        var maxM = ms.reduce(function (mx, m) { return Math.max(mx, m.inc_kop, m.exp_kop); }, 1);
-        h += '<div class="small" style="margin-bottom:6px">Нажмите на месяц, чтобы увидеть основные расходы</div>';
+        h += '<div class="small" style="margin:6px 0 4px">Нажмите на месяц, чтобы посмотреть основные расходы</div>' +
+          '<div class="tbl-wrap"><table class="tbl"><tr><th>Месяц</th><th class="r">Приход</th><th class="r">Расход</th></tr>';
         ms.forEach(function (m, i) {
           var mm = parseInt(String(m.ym || "").slice(5, 7), 10) || 0;
           var label = (MONTHS_RU[mm] || m.ym) + " " + String(m.ym || "").slice(0, 4);
-          var wInc = m.inc_kop > 0 ? Math.max(3, Math.round(m.inc_kop * 100 / maxM)) : 0;
-          var wExp = m.exp_kop > 0 ? Math.max(3, Math.round(m.exp_kop * 100 / maxM)) : 0;
           var key = "m_" + i;
           var open = state.bankOpen === key;
           var topTxt = (m.top_exp && m.top_exp.length)
-            ? ("Основные расходы: " + m.top_exp.map(function (t) { return t.name + " " + rub0(t.kop); }).join(", "))
+            ? ("Основные расходы: " + m.top_exp.map(function (t) { return t.name + " — " + rub0(t.kop); }).join("; "))
             : "Расходов в этом месяце не было";
-          h += '<button type="button" class="bk-row bkOpenRow" data-k="' + key + '">' +
-            '<div class="bk-row-top"><b>' + esc(label) + '</b><span class="num small" style="white-space:nowrap">' +
-              '<span style="color:var(--ok);font-weight:600">+' + rub0(m.inc_kop) + '</span> / <span style="color:var(--bad);font-weight:600">−' + rub0(m.exp_kop) + "</span>" +
-            "</span></div>" +
-            '<div style="display:grid;gap:4px;margin-top:6px">' +
-              '<div class="bk-track"><div class="bk-fill inc" style="width:' + wInc + '%"></div></div>' +
-              '<div class="bk-track"><div class="bk-fill exp" style="width:' + wExp + '%"></div></div>' +
-            "</div>" +
-            (open ? '<div class="small" style="margin-top:6px">' + esc(topTxt) + " · всего операций: " + m.cnt + "</div>" : "") +
-          "</button>";
+          h += '<tr class="bk-click bkOpenRow" data-k="' + key + '"><td><div>' + esc(label) + '</div><div class="small num">' + m.cnt + ' опер.</div></td>' +
+            '<td class="r num" style="white-space:nowrap;font-weight:600;color:' + (m.inc_kop > 0 ? "var(--ok)" : "var(--mut)") + '">' + (m.inc_kop > 0 ? ("+" + rub(m.inc_kop)) : "—") + "</td>" +
+            '<td class="r num" style="white-space:nowrap;font-weight:600;color:' + (m.exp_kop > 0 ? "var(--bad)" : "var(--mut)") + '">' + (m.exp_kop > 0 ? ("−" + rub(m.exp_kop)) : "—") + "</td></tr>";
+          if (open) {
+            h += '<tr class="bk-det"><td colspan="3">' + esc(topTxt) + "</td></tr>";
+          }
         });
+        h += "</table></div>";
       } else {
         var qLow = state.bankQ.trim().toLowerCase();
         var flt = (bData.ops || []).filter(function (o) {
