@@ -642,14 +642,16 @@
         };
         var renderCatGroup = function (title, list, total, colColor) {
           if (!list || !list.length) return "";
-          var out = '<div class="bk-sec-t"><span>' + title + '</span><span class="num">' + rub(total) + "</span></div>" +
-            '<div class="tbl-wrap"><table class="tbl"><tr><th>Статья</th><th class="r">Сумма</th></tr>';
+          var out = '<div class="bk-sec-t"><span>' + title + '</span><span class="num">' + rub(total) + "</span></div><div>";
           list.forEach(function (x) {
-            out += '<tr><td><div><b>' + esc(x.name) + '</b></div><div class="small num">' + x.cnt + ' опер.</div></td>' +
-              '<td class="r num" style="white-space:nowrap"><div style="font-weight:600;color:' + colColor + '">' + rub(x.kop) + '</div>' +
-              '<div class="small">' + fmtPct(x.kop, total) + "</div></td></tr>";
+            out += '<div class="bk-op"><div class="bk-op-l">' +
+              '<div><b>' + esc(x.name) + '</b></div>' +
+              '<div class="small num">' + x.cnt + ' опер.</div>' +
+              '</div><div class="bk-op-amt num" style="text-align:right">' +
+              '<div style="color:' + colColor + '">' + rub(x.kop) + '</div>' +
+              '<div class="small" style="font-weight:400">' + fmtPct(x.kop, total) + '</div></div></div>';
           });
-          out += "</table></div>";
+          out += "</div>";
           return out;
         };
         h += renderCatGroup("Расходы по счёту", bData.by_cat_exp, bData.expense_kop, "var(--bad)");
