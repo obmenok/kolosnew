@@ -327,13 +327,7 @@
         '<div class="mut">После выбора вы увидите актуальные взносы и целевые сборы, последние оплаты, показания электросчётчика, план участка и сможете в один клик сформировать QR-код для оплаты. Номер сохранится в браузере.</div></div>';
     }
 
-    // Блок остатка на счёте СНТ + свежие новости
-    if (state.site && state.site.balance) {
-      h += '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">' +
-        '<div><div class="small">Остаток на расчётном счёте СНТ «Колос-1»</div><div class="big-num" style="font-size:22px">' + rub(Math.round(state.site.balance.amount * 100)) + '</div></div>' +
-        '<div class="small">обновлено ' + esc(ruDate(state.site.balance.ts.slice(0, 10))) + (state.site.balance.ts.length > 10 ? " " + esc(state.site.balance.ts.slice(11, 16)) : "") + "</div></div>";
-    }
-
+    // Свежие новости
     var anns = (state.site && state.site.announcements) || [];
     if (anns.length) {
       h += '<div class="card"><div class="card-h"><h3>Новости и объявления</h3>' +
