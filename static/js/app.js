@@ -176,7 +176,7 @@
 
   function plotPickerHtml() {
     var opts = '<option value="">— выберите участок —</option>' + STATIC_PLOTS.map(function (p) {
-      return '<option value="' + p.number + '"' + (String(p.number) === state.plotNo ? " selected" : "") + '>Участок № ' + p.number + " (" + p.area + " м²)</option>";
+      return '<option value="' + p.number + '"' + (String(p.number) === state.plotNo ? " selected" : "") + '>Участок № ' + p.number + "</option>";
     }).join("");
     return '<div class="card"><div class="picker">' +
       '<label for="plotSel">Номер участка:</label>' +
