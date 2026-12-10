@@ -772,6 +772,7 @@
       '<div class="k">Казначей</div><div class="v"><a href="tel:+79128258878">+7 (912) 825-88-78</a></div>' +
       '<div class="k">Электрик</div><div class="v"><a href="tel:+79229039121">+7 (922) 903-91-21</a></div>' +
       '<div class="k">Официальная почта</div><div class="v"><a href="mailto:kolospay@yandex.ru">kolospay@yandex.ru</a></div>' +
+      '<div class="k">Сообщество ВКонтакте</div><div class="v"><a href="https://vk.ru/kolos_1" target="_blank" rel="noopener">vk.ru/kolos_1 ↗</a></div>' +
       '<div class="k">Адрес</div><div class="v">610912, Кировская область, г. Киров, пос. Дороничи</div>' +
     "</div></div>";
 
