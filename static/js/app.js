@@ -3,6 +3,8 @@
 
   var API = "https://api.kolospay.ru";
   var PLOT_KEY = "kolosnew-plot-v1";
+  var NEWS_SEEN_KEY = "kolos-news-seen-id";
+  var PIN_DISMISS_KEY = "kolos-pin-dismissed";
   var GOOGLE_MAP_URL = "https://www.google.com/maps/d/embed?mid=1Va23cJVcImyNFZfrASGqnYF-aqVdHzQ&ehbc=2E312F&noprof=1";
   var YANDEX_MAP_URL = "https://yandex.ru/map-widget/v1/?um=constructor%3A8c78e07a751d5a9e657860e397d28e92a92ff8ebc0fb8a8ba7be72ea7417b931&source=constructor";
   var FINANCE_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRkCRrOHBX2PvV2eAFaCvhRVxOJb7wPS50hK6XIDBlux0_NDQTrmzI4Z22r5yKpMncHvRF9qipVDnAe/pubhtml?gid=742271121&single=true&widget=true&headers=false";
@@ -43,7 +45,8 @@
     bankOpFilter: "all", // all | exp | inc
     bankQ: "",
     bankLimit: 30,
-    bankOpen: null
+    bankOpen: null,
+    newsExpanded: {}
   };
 
   try {
@@ -57,13 +60,100 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c];
     });
   };
-  var linkifyEsc = function (s) {
-    return esc(s).replace(/(https?:\/\/[^\s<>"']+)/g, function (url) {
+  var NEWS_TAG_STYLE = {
+    "Собрание": "background:#ede9fe;color:#5b21b6",
+    "Электричество": "background:#fef3c7;color:#92400e",
+    "Взносы": "background:#dcfce7;color:#166534",
+    "Дороги": "background:#e0f2fe;color:#075985",
+    "Работы": "background:#ffedd5;color:#9a3412",
+    "Документы": "background:#f1f5f9;color:#334155"
+  };
+  function newsTagChip(tag) {
+    if (!tag) return "";
+    var st = NEWS_TAG_STYLE[tag] || "background:#e6f4ec;color:#1b5e3c";
+    return '<span class="tag-chip" style="' + st + '">' + esc(tag) + "</span>";
+  }
+  function fmtNewsInline(line) {
+    var safe = esc(line || ""), links = [];
+    safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (_, lbl, url) {
+      var i = links.length;
+      links.push('<a href="' + url + '" target="_blank" rel="noopener">' + lbl.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>") + "</a>");
+      return "\x00L" + i + "\x00";
+    });
+    safe = safe.replace(/(https?:\/\/[^\s<>"']+)/g, function (url) {
       var trail = "";
       while (/[.,;:!?)}\]]$/.test(url)) { trail = url.slice(-1) + trail; url = url.slice(0, -1); }
-      return '<a href="' + url + '" target="_blank" rel="noopener">' + url + "</a>" + trail;
+      var i = links.length;
+      links.push('<a href="' + url + '" target="_blank" rel="noopener">' + url + "</a>");
+      return "\x00L" + i + "\x00" + trail;
     });
-  };
+    safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return safe.replace(/\x00L(\d+)\x00/g, function (_, n) { return links[Number(n)] || ""; });
+  }
+  function fmtNewsBody(text) {
+    var raw = String(text || "").replace(/\r\n?/g, "\n").trim();
+    if (!raw) return "";
+    var blocks = raw.split(/\n{2,}/), out = [];
+    blocks.forEach(function (blk) {
+      var lines = blk.split("\n"), pBuf = [], ulBuf = [];
+      function flushP() { if (pBuf.length) { out.push("<p>" + pBuf.map(fmtNewsInline).join("<br>") + "</p>"); pBuf = []; } }
+      function flushUl() { if (ulBuf.length) { out.push("<ul>" + ulBuf.map(function (x) { return "<li>" + fmtNewsInline(x) + "</li>"; }).join("") + "</ul>"); ulBuf = []; } }
+      lines.forEach(function (ln) {
+        var m = ln.match(/^\s*[-•*]\s+(.+)$/);
+        if (m) { flushP(); ulBuf.push(m[1]); }
+        else { flushUl(); pBuf.push(ln); }
+      });
+      flushP(); flushUl();
+    });
+    return out.join("");
+  }
+  function latestNewsId() {
+    var anns = (state.site && state.site.announcements) || [];
+    var mx = 0;
+    anns.forEach(function (a) { if (a.id > mx) mx = a.id; });
+    return mx;
+  }
+  function getSeenNewsId() {
+    try { return Number(localStorage.getItem(NEWS_SEEN_KEY)) || 0; } catch (e) { return 0; }
+  }
+  function markNewsSeen() {
+    var mx = latestNewsId();
+    if (mx > 0) {
+      try { localStorage.setItem(NEWS_SEEN_KEY, String(mx)); } catch (e) {}
+    }
+    updateNewsDot();
+  }
+  function updateNewsDot() {
+    var hasNew = latestNewsId() > getSeenNewsId();
+    document.querySelectorAll('#navTop button[data-tab="info"], #navBot button[data-tab="info"]').forEach(function (b) {
+      b.classList.toggle("has-dot", hasNew);
+    });
+  }
+  function getDismissedPins() {
+    try { return JSON.parse(localStorage.getItem(PIN_DISMISS_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function dismissPin(id) {
+    var map = getDismissedPins();
+    map[String(id)] = true;
+    try { localStorage.setItem(PIN_DISMISS_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  function pinBannerHtml() {
+    var anns = (state.site && state.site.announcements) || [];
+    var dis = getDismissedPins();
+    var pin = null;
+    for (var i = 0; i < anns.length; i++) {
+      if (anns[i].pinned && !dis[String(anns[i].id)]) { pin = anns[i]; break; }
+    }
+    if (!pin) return "";
+    return '<div class="pin-banner">' +
+      '<button type="button" class="pin-banner-go" id="openPinNews" data-id="' + pin.id + '">' +
+        '<span class="chip warn">Важно</span>' +
+        '<span class="pin-banner-t">' + esc(pin.title) + "</span>" +
+        '<span class="small" style="white-space:nowrap">→</span>' +
+      "</button>" +
+      '<button type="button" class="pin-banner-x" id="dismissPinBtn" data-id="' + pin.id + '" title="Скрыть напоминание" aria-label="Скрыть">×</button>' +
+    "</div>";
+  }
   var rub = function (kop) {
     var v = Math.round(kop || 0) / 100;
     return v.toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₽";
@@ -153,6 +243,8 @@
       if (!j.ok) throw new Error(j.error || "Ошибка загрузки");
       state.site = j;
       state.siteErr = null;
+      if (state.tab === "info" && state.infoSub === "news") markNewsSeen();
+      else updateNewsDot();
       render();
     }).catch(function (e) {
       state.siteErr = "Не удалось загрузить свежие данные СНТ. Показаны базовые реквизиты.";
@@ -261,6 +353,8 @@
             (pData.advance_kop > 0 ? '<div class="small" style="margin-top:4px">Аванс / переплата: <b>' + rub0(pData.advance_kop) + "</b></div>" : "") +
             "</div><div class=\"row-btns\"><button type=\"button\" class=\"btn\" id=\"goPayAny\">Сформировать QR</button></div></div>";
         }
+
+        h += pinBannerHtml();
 
         // Открытые начисления по годам + целевые сборы
         if (pData.open_fees.length || pData.open_targets.length || pData.open_other.length) {
@@ -373,21 +467,7 @@
     } else {
       h += '<div class="card"><div class="card-h"><h3>Выберите номер своего участка</h3></div>' +
         '<div class="mut">После выбора вы увидите актуальные взносы и целевые сборы, последние оплаты, показания электросчётчика, план участка и сможете в один клик сформировать QR-код для оплаты. Номер сохранится в браузере.</div></div>';
-    }
-
-    // Свежие новости
-    var anns = (state.site && state.site.announcements) || [];
-    if (anns.length) {
-      h += '<div class="card"><div class="card-h"><h3>Новости и объявления</h3>' +
-        (anns.length > 3 ? '<button type="button" class="btn sm" id="goAllNews">Все новости</button>' : "") + "</div>";
-      anns.slice(0, 3).forEach(function (a) {
-        h += '<div class="news-item"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-          '<b>' + esc(a.title) + "</b>" +
-          (a.pinned ? '<span class="chip warn">важно</span>' : "") +
-          '<span class="small">' + ruDate(a.published_at) + "</span></div>" +
-          '<div class="news-body">' + linkifyEsc(a.body) + "</div></div>";
-      });
-      h += "</div>";
+      h += pinBannerHtml();
     }
 
     if (state.siteErr) h += '<div class="small" style="color:var(--warn);margin-top:8px">' + esc(state.siteErr) + "</div>";
@@ -739,19 +819,25 @@
     "</div></div>";
 
     if (state.infoSub === "news") {
-      h += '<div class="card"><div class="card-h"><h3>Новости и объявления</h3></div>';
       if (anns.length) {
         anns.forEach(function (a) {
-          h += '<div class="news-item"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-            '<b>' + esc(a.title) + "</b>" +
-            (a.pinned ? '<span class="chip warn">важно</span>' : "") +
-            '<span class="small">' + ruDate(a.published_at) + "</span></div>" +
-            '<div class="news-body">' + linkifyEsc(a.body) + "</div></div>";
+          var isLong = String(a.body || "").length > 360 || String(a.body || "").split("\n").length > 7;
+          var expanded = !!state.newsExpanded[a.id];
+          h += '<article class="card news-card' + (a.pinned ? " pinned" : "") + '">' +
+            '<div class="news-meta">' +
+              (a.pinned ? '<span class="chip warn">Важно</span>' : "") +
+              (a.tag ? newsTagChip(a.tag) : "") +
+              '<span class="small num">' + ruDate(a.published_at) + "</span>" +
+            "</div>" +
+            '<h3 class="news-title">' + esc(a.title) + "</h3>" +
+            '<div class="news-body' + (isLong && !expanded ? " clamped" : "") + '">' + fmtNewsBody(a.body) + "</div>" +
+            (isLong ? '<button type="button" class="news-more" data-id="' + a.id + '">' + (expanded ? "Свернуть" : "Читать полностью") + "</button>" : "") +
+            (a.image_url ? '<img src="' + esc(a.image_url) + '" alt="' + esc(a.title) + '" class="news-img" loading="lazy">' : "") +
+          "</article>";
         });
       } else {
-        h += '<div class="mut">Опубликованных новостей и объявлений пока нет.</div>';
+        h += '<div class="card"><div class="mut">Опубликованных новостей и объявлений пока нет.</div></div>';
       }
-      h += "</div>";
     } else if (state.infoSub === "docs") {
       h += '<div class="card"><div class="card-h"><h3>Документы СНТ</h3></div>';
       if (docs.length) {
@@ -822,6 +908,7 @@
     });
     try { history.replaceState(null, "", "#" + t); } catch (e) {}
     if (t === "fin" && !state.bankYear && !state.bankLoading) loadBank(0);
+    if (t === "info" && state.infoSub === "news") markNewsSeen();
     render();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -856,12 +943,34 @@
     if ($("goPayDebt")) $("goPayDebt").onclick = function () { state.paySub = "fee"; setTab("pay"); };
     if ($("goPayAny")) $("goPayAny").onclick = function () { state.paySub = "fee"; setTab("pay"); };
     if ($("goPayEl")) $("goPayEl").onclick = function () { state.paySub = "electricity"; setTab("pay"); };
-    if ($("goAllNews")) $("goAllNews").onclick = function () { state.infoSub = "news"; setTab("info"); };
+    if ($("openPinNews")) $("openPinNews").onclick = function () {
+      state.newsExpanded[Number(this.dataset.id)] = true;
+      state.infoSub = "news";
+      setTab("info");
+    };
+    if ($("dismissPinBtn")) $("dismissPinBtn").onclick = function () {
+      dismissPin(Number(this.dataset.id));
+      render();
+    };
     if ($("plotPlanImg")) $("plotPlanImg").onclick = function () {
       $("planDialogTitle").textContent = "План участка № " + state.plotNo;
       $("planDialogImg").src = this.src;
       $("planDialog").showModal();
     };
+    document.querySelectorAll(".news-more").forEach(function (b) {
+      b.onclick = function () {
+        var id = Number(b.dataset.id);
+        state.newsExpanded[id] = !state.newsExpanded[id];
+        render();
+      };
+    });
+    document.querySelectorAll(".news-img").forEach(function (im) {
+      im.onclick = function () {
+        $("planDialogTitle").textContent = im.alt || "Фотография";
+        $("planDialogImg").src = im.src;
+        $("planDialog").showModal();
+      };
+    });
     document.querySelectorAll(".qPayFee").forEach(function (b) { b.onclick = function () { state.paySub = "fee"; setTab("pay"); }; });
     document.querySelectorAll(".qPayTgt").forEach(function (b) {
       b.onclick = function () {
@@ -1000,7 +1109,11 @@
       b.onclick = function () { state.mapSub = b.dataset.m; render(); };
     });
     document.querySelectorAll(".infoSubBtn").forEach(function (b) {
-      b.onclick = function () { state.infoSub = b.dataset.s; render(); };
+      b.onclick = function () {
+        state.infoSub = b.dataset.s;
+        if (state.infoSub === "news") markNewsSeen();
+        render();
+      };
     });
 
     // Finance handlers

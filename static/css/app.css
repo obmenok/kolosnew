@@ -107,6 +107,7 @@ a:hover { text-decoration: underline; }
   overflow-x: auto;
 }
 .nav-top button {
+  position: relative;
   appearance: none;
   border: none;
   background: none;
@@ -123,6 +124,17 @@ a:hover { text-decoration: underline; }
 }
 .nav-top button:hover { color: var(--ink); }
 .nav-top button.on { color: var(--pri); border-bottom-color: var(--pri); font-weight: 600; }
+.nav-top button.has-dot::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #dc2626;
+  margin-left: -2px;
+  align-self: flex-start;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
 .nav-top svg, .nav-bot svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
 /* Mobile bottom tab bar */
@@ -136,6 +148,7 @@ a:hover { text-decoration: underline; }
   padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
 }
 .nav-bot button {
+  position: relative;
   flex: 1;
   appearance: none;
   border: none;
@@ -150,6 +163,17 @@ a:hover { text-decoration: underline; }
   cursor: pointer;
 }
 .nav-bot button.on { color: var(--pri); font-weight: 600; }
+.nav-bot button.has-dot::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: calc(50% - 14px);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #dc2626;
+  border: 1.5px solid #ffffff;
+}
 
 /* Main container */
 .main {
@@ -391,10 +415,118 @@ table.tbl .r { text-align: right; white-space: nowrap; font-variant-numeric: tab
 }
 
 /* News & Docs */
-.news-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
-.news-item:last-child { border-bottom: none; padding-bottom: 0; }
-.news-item:first-child { padding-top: 0; }
-.news-body { margin-top: 6px; color: var(--ink2); white-space: pre-line; font-size: 15px; }
+.pin-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 14px;
+  margin-bottom: 14px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 12px;
+  box-shadow: var(--sh);
+}
+.pin-banner-go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.pin-banner-t {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pin-banner-go:hover .pin-banner-t { color: var(--pri); }
+.pin-banner-x {
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--warn);
+  font-size: 18px;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pin-banner-x:hover { background: rgba(146, 64, 14, .1); }
+
+.news-card { position: relative; }
+.news-card.pinned { border-color: #fde68a; }
+.news-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.news-title {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.news-body { color: var(--ink2); font-size: 15px; line-height: 1.55; }
+.news-body p { margin: 0 0 9px; }
+.news-body p:last-child { margin-bottom: 0; }
+.news-body ul { margin: 0 0 9px; padding-left: 20px; }
+.news-body ul:last-child { margin-bottom: 0; }
+.news-body li { margin: 3px 0; }
+.news-body.clamped {
+  max-height: 9.4em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+}
+.news-more {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 6px 0 0;
+  font: 600 14px/1.2 var(--font);
+  color: var(--pri);
+  cursor: pointer;
+}
+.news-more:hover { text-decoration: underline; }
+.news-img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  margin-top: 12px;
+  cursor: zoom-in;
+  background: var(--bg);
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
 
 .doc-row {
   display: flex;
