@@ -68,9 +68,24 @@
     "Работы": "background:#ffedd5;color:#9a3412",
     "Документы": "background:#f1f5f9;color:#334155"
   };
+  var NEWS_CUSTOM_PALETTE = [
+    "background:#e6f4ec;color:#1b5e3c",
+    "background:#e0e7ff;color:#3730a3",
+    "background:#fce7f3;color:#9d174d",
+    "background:#ccfbf1;color:#115e59",
+    "background:#f3e8ff;color:#6b21a8",
+    "background:#ecfccb;color:#3f6212",
+    "background:#ffe4e6;color:#9f1239",
+    "background:#cffafe;color:#155e75"
+  ];
   function newsTagChip(tag) {
     if (!tag) return "";
-    var st = NEWS_TAG_STYLE[tag] || "background:#e6f4ec;color:#1b5e3c";
+    var st = NEWS_TAG_STYLE[tag];
+    if (!st) {
+      var s = String(tag).trim().toLowerCase(), h = 5381;
+      for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+      st = NEWS_CUSTOM_PALETTE[Math.abs(h) % NEWS_CUSTOM_PALETTE.length];
+    }
     return '<span class="tag-chip" style="' + st + '">' + esc(tag) + "</span>";
   }
   function fmtNewsInline(line) {
