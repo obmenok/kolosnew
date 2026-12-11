@@ -723,15 +723,6 @@
     }
     h += "</div>";
 
-    h += '<div class="card"><div class="card-h"><h3>Банковские реквизиты СНТ</h3><button type="button" class="btn sm" id="copyBankBtn">Скопировать</button></div><div class="kv">' +
-      '<div class="k">Получатель</div><div class="v">' + esc(d.recipient) + "</div>" +
-      '<div class="k">ИНН / КПП</div><div class="v num">' + esc(d.inn) + " / " + esc(d.kpp) + "</div>" +
-      '<div class="k">Юридический адрес</div><div class="v">610912, г. Киров, пос. Дороничи</div>' +
-      '<div class="k">Банк</div><div class="v">' + esc(d.bank) + "</div>" +
-      '<div class="k">БИК</div><div class="v num">' + esc(d.bik) + "</div>" +
-      '<div class="k">Расчётный счёт</div><div class="v num">' + esc(d.account) + "</div>" +
-      '<div class="k">Корр. счёт</div><div class="v num">' + esc(d.corr_account) + "</div>" +
-    "</div></div>";
     return h;
   }
 
@@ -782,19 +773,19 @@
     } else {
       // Контакты правления
       h += '<div class="card"><div class="card-h"><h3>Контакты</h3></div><div class="kv">' +
-        '<div class="k">Председатель</div><div class="v">Гладышева Ольга Михайловна · <a href="tel:+79229176134">+7 (922) 917-61-34</a></div>' +
-        '<div class="k">Казначей</div><div class="v"><a href="tel:+79128258878">+7 (912) 825-88-78</a></div>' +
-        '<div class="k">Электрик</div><div class="v"><a href="tel:+79229039121">+7 (922) 903-91-21</a></div>' +
+        '<div class="k">Председатель</div><div class="v"><div>Гладышева Ольга Михайловна</div><div><a href="tel:+79229176134" style="white-space:nowrap">+7 (922) 917-61-34</a></div></div>' +
+        '<div class="k">Казначей</div><div class="v"><a href="tel:+79128258878" style="white-space:nowrap">+7 (912) 825-88-78</a></div>' +
+        '<div class="k">Электрик</div><div class="v"><a href="tel:+79229039121" style="white-space:nowrap">+7 (922) 903-91-21</a></div>' +
         '<div class="k">Официальная почта</div><div class="v"><a href="mailto:kolospay@yandex.ru">kolospay@yandex.ru</a></div>' +
         '<div class="k">Сообщество ВКонтакте</div><div class="v"><a href="https://vk.ru/kolos_1" target="_blank" rel="noopener">vk.ru/kolos_1 ↗</a></div>' +
-        '<div class="k">Адрес</div><div class="v">610912, Кировская область, г. Киров, пос. Дороничи</div>' +
+        '<div class="k">Адрес</div><div class="v">610912, Кировская область, г.&nbsp;Киров, пос.&nbsp;Дороничи</div>' +
       "</div></div>";
 
       // Банковские реквизиты СНТ
       h += '<div class="card"><div class="card-h"><h3>Банковские реквизиты СНТ</h3><button type="button" class="btn sm" id="copyBankBtn">Скопировать</button></div><div class="kv">' +
         '<div class="k">Получатель</div><div class="v">' + esc(d.recipient) + "</div>" +
         '<div class="k">ИНН / КПП</div><div class="v num">' + esc(d.inn) + " / " + esc(d.kpp) + "</div>" +
-        '<div class="k">Юридический адрес</div><div class="v">610912, г. Киров, пос. Дороничи</div>' +
+        '<div class="k">Юридический адрес</div><div class="v">610912, г.&nbsp;Киров, пос.&nbsp;Дороничи</div>' +
         '<div class="k">Банк</div><div class="v">' + esc(d.bank) + "</div>" +
         '<div class="k">БИК</div><div class="v num">' + esc(d.bik) + "</div>" +
         '<div class="k">Расчётный счёт</div><div class="v num">' + esc(d.account) + "</div>" +
@@ -805,8 +796,8 @@
       h += '<div class="card"><div class="card-h"><h3>Справочная информация об СНТ «Колос-1»</h3></div>' +
         '<div class="kv">' +
           '<div class="k">Всего участков</div><div class="v num">165</div>' +
-          '<div class="k">Квартал № 1</div><div class="v num">158 участков · площадь участков 96 594 м² · территория общего пользования и дорог 19 977 м² · общая площадь 116 571 м²</div>' +
-          '<div class="k">Квартал № 2</div><div class="v num">7 участков · площадь участков 7 278 м²</div>' +
+          '<div class="k">Квартал № 1</div><div class="v num"><div>158 участков</div><div>площадь участков — 96 594 м²</div><div>территория общего пользования и дорог — 19 977 м²</div><div>общая площадь — 116 571 м²</div></div>' +
+          '<div class="k">Квартал № 2</div><div class="v num"><div>7 участков</div><div>площадь участков — 7 278 м²</div></div>' +
           '<div class="k">Общая длина улиц</div><div class="v num">3 760 м</div>' +
         "</div>" +
         '<details style="margin-top:10px"><summary>Протяжённость улиц по списку (12 улиц)</summary>' +
