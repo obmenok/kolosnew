@@ -25,6 +25,7 @@
     tab: "home",
     paySub: "fee",       // fee | electricity | target
     mapSub: "scheme",    // scheme | yandex | google
+    infoSub: "news",     // news | docs | about
     plotNo: "",
     site: null,
     siteErr: null,
@@ -54,6 +55,13 @@
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c];
+    });
+  };
+  var linkifyEsc = function (s) {
+    return esc(s).replace(/(https?:\/\/[^\s<>"']+)/g, function (url) {
+      var trail = "";
+      while (/[.,;:!?)}\]]$/.test(url)) { trail = url.slice(-1) + trail; url = url.slice(0, -1); }
+      return '<a href="' + url + '" target="_blank" rel="noopener">' + url + "</a>" + trail;
     });
   };
   var rub = function (kop) {
@@ -377,7 +385,7 @@
           '<b>' + esc(a.title) + "</b>" +
           (a.pinned ? '<span class="chip warn">важно</span>' : "") +
           '<span class="small">' + ruDate(a.published_at) + "</span></div>" +
-          '<div class="news-body">' + esc(a.body) + "</div></div>";
+          '<div class="news-body">' + linkifyEsc(a.body) + "</div></div>";
       });
       h += "</div>";
     }
@@ -538,7 +546,7 @@
     return '<div class="card">' +
       '<div class="card-h"><h3>Схема участков и карты проезда</h3>' +
         '<div class="seg">' +
-          '<button type="button" class="mapSubBtn' + (state.mapSub === "scheme" ? " on" : "") + '" data-m="scheme">Схема участков</button>' +
+          '<button type="button" class="mapSubBtn' + (state.mapSub === "scheme" ? " on" : "") + '" data-m="scheme">Схема</button>' +
           '<button type="button" class="mapSubBtn' + (state.mapSub === "yandex" ? " on" : "") + '" data-m="yandex">Яндекс Карты</button>' +
           '<button type="button" class="mapSubBtn' + (state.mapSub === "google" ? " on" : "") + '" data-m="google">Google Карты</button>' +
         "</div></div>" +
@@ -624,7 +632,7 @@
         '<div class="bk-kpi-box"><div class="small">Поступило (' + bData.year + ')</div><div class="v num" style="color:var(--ok)">+' + rub(bData.income_kop) + "</div></div>" +
         '<div class="bk-kpi-box"><div class="small">Расходы (' + bData.year + ')</div><div class="v num" style="color:var(--bad)">−' + rub(bData.expense_kop) + "</div></div>" +
       "</div>";
-      h += '<div class="seg" style="width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;margin-bottom:8px">' +
+      h += '<div class="seg seg-3" style="margin-bottom:8px">' +
         '<button type="button" class="bkModeBtn' + (state.bankMode === "cats" ? " on" : "") + '" data-m="cats">По статьям</button>' +
         '<button type="button" class="bkModeBtn' + (state.bankMode === "months" ? " on" : "") + '" data-m="months">По месяцам</button>' +
         '<button type="button" class="bkModeBtn' + (state.bankMode === "ops" ? " on" : "") + '" data-m="ops">Операции</button>' +
@@ -727,72 +735,90 @@
     return h;
   }
 
-  // ---------- Вкладка 5: Документы и инфо ----------
+  // ---------- Вкладка 5: Наш СНТ ----------
   function renderInfo() {
     var s = state.site || {};
     var docs = s.documents || [];
     var anns = s.announcements || [];
-    var h = "";
-
-    // Документы СНТ (из Кабинета -> Яндекс S3)
-    h += '<div class="card"><div class="card-h"><h3>Документы СНТ</h3></div>';
-    if (docs.length) {
-      var byCat = {};
-      docs.forEach(function (d) { (byCat[d.category || "Прочее"] = byCat[d.category || "Прочее"] || []).push(d); });
-      Object.keys(byCat).forEach(function (cat) {
-        h += '<div style="margin-top:10px"><div class="small" style="font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px">' + esc(cat) + "</div>";
-        byCat[cat].forEach(function (d) {
-          h += '<div class="doc-row"><div><a href="' + esc(d.url) + '" target="_blank" rel="noopener"><b>' + esc(d.title) + "</b></a>" +
-            '<div class="small">' + (d.doc_date ? "от " + ruDate(d.doc_date) : "") + (d.file_size ? (d.doc_date ? " · " : "") + fmtSize(d.file_size) : "") + (d.note ? " · " + esc(d.note) : "") + "</div></div>" +
-            '<a class="btn sm" href="' + esc(d.url) + '" target="_blank" rel="noopener">Открыть ↗</a></div>';
-        });
-        h += "</div>";
-      });
-    } else {
-      h += '<div class="mut">Документы (Устав, сметы, протоколы собраний) появятся здесь сразу после публикации в Кабинете казначея.</div>';
-    }
-    h += "</div>";
-
-    // Все новости
-    if (anns.length) {
-      h += '<div class="card"><div class="card-h"><h3>Все новости и объявления</h3></div>';
-      anns.forEach(function (a) {
-        h += '<div class="news-item"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-          '<b>' + esc(a.title) + "</b>" +
-          (a.pinned ? '<span class="chip warn">важно</span>' : "") +
-          '<span class="small">' + ruDate(a.published_at) + "</span></div>" +
-          '<div class="news-body">' + esc(a.body) + "</div></div>";
-      });
-      h += "</div>";
-    }
-
-    // Контакты правления (из старого сайта)
-    h += '<div class="card"><div class="card-h"><h3>Контакты</h3></div><div class="kv">' +
-      '<div class="k">Председатель</div><div class="v">Гладышева Ольга Михайловна · <a href="tel:+79229176134">+7 (922) 917-61-34</a></div>' +
-      '<div class="k">Казначей</div><div class="v"><a href="tel:+79128258878">+7 (912) 825-88-78</a></div>' +
-      '<div class="k">Электрик</div><div class="v"><a href="tel:+79229039121">+7 (922) 903-91-21</a></div>' +
-      '<div class="k">Официальная почта</div><div class="v"><a href="mailto:kolospay@yandex.ru">kolospay@yandex.ru</a></div>' +
-      '<div class="k">Сообщество ВКонтакте</div><div class="v"><a href="https://vk.ru/kolos_1" target="_blank" rel="noopener">vk.ru/kolos_1 ↗</a></div>' +
-      '<div class="k">Адрес</div><div class="v">610912, Кировская область, г. Киров, пос. Дороничи</div>' +
+    var d = getPayDetails();
+    var h = '<div class="card" style="padding:12px 14px"><div class="seg seg-3">' +
+      '<button type="button" class="infoSubBtn' + (state.infoSub === "news" ? " on" : "") + '" data-s="news">Новости</button>' +
+      '<button type="button" class="infoSubBtn' + (state.infoSub === "docs" ? " on" : "") + '" data-s="docs">Документы</button>' +
+      '<button type="button" class="infoSubBtn' + (state.infoSub === "about" ? " on" : "") + '" data-s="about">Об СНТ</button>' +
     "</div></div>";
 
-    // Справочная информация об СНТ (все цифры из старого сайта)
-    h += '<div class="card"><div class="card-h"><h3>Справочная информация об СНТ «Колос-1»</h3></div>' +
-      '<div class="kv">' +
-        '<div class="k">Всего участков</div><div class="v num">165</div>' +
-        '<div class="k">Квартал № 1</div><div class="v num">158 участков · площадь участков 96 594 м² · территория общего пользования и дорог 19 977 м² · общая площадь 116 571 м²</div>' +
-        '<div class="k">Квартал № 2</div><div class="v num">7 участков · площадь участков 7 278 м²</div>' +
-        '<div class="k">Общая длина улиц</div><div class="v num">3 760 м</div>' +
-      "</div>" +
-      '<details style="margin-top:10px"><summary>Протяжённость улиц по списку (12 улиц)</summary>' +
-        '<div class="tbl-wrap" style="margin-top:6px"><table class="tbl">' +
-          [["ул. Центральная","490 м"],["ул. Вишневая","90 м"],["ул. Трудовая","165 м"],["ул. Садовая","180 м"],
-           ["ул. Цветочная","205 м"],["ул. Прудная","215 м"],["ул. Лесная","155 м"],["ул. Озерная","195 м"],
-           ["ул. Барская","450 м"],["пер. Барский","445 м"],["ул. Янтарная","1 010 м"],["ул. Малая Барская","160 м"]]
-          .map(function (r) { return "<tr><td>" + r[0] + '</td><td class="r">' + r[1] + "</td></tr>"; }).join("") +
-        "</table></div></details>" +
-      '<div class="small" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">Разработка схемы участков и портала — Буяков Сергей. Замечания и предложения: <a href="mailto:bs26@ya.ru">bs26@ya.ru</a></div>' +
-    "</div>";
+    if (state.infoSub === "news") {
+      h += '<div class="card"><div class="card-h"><h3>Новости и объявления</h3></div>';
+      if (anns.length) {
+        anns.forEach(function (a) {
+          h += '<div class="news-item"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+            '<b>' + esc(a.title) + "</b>" +
+            (a.pinned ? '<span class="chip warn">важно</span>' : "") +
+            '<span class="small">' + ruDate(a.published_at) + "</span></div>" +
+            '<div class="news-body">' + linkifyEsc(a.body) + "</div></div>";
+        });
+      } else {
+        h += '<div class="mut">Опубликованных новостей и объявлений пока нет.</div>';
+      }
+      h += "</div>";
+    } else if (state.infoSub === "docs") {
+      h += '<div class="card"><div class="card-h"><h3>Документы СНТ</h3></div>';
+      if (docs.length) {
+        var byCat = {};
+        docs.forEach(function (doc) { (byCat[doc.category || "Прочее"] = byCat[doc.category || "Прочее"] || []).push(doc); });
+        Object.keys(byCat).forEach(function (cat) {
+          h += '<div style="margin-top:10px"><div class="small" style="font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px">' + esc(cat) + "</div>";
+          byCat[cat].forEach(function (doc) {
+            h += '<div class="doc-row"><div><a href="' + esc(doc.url) + '" target="_blank" rel="noopener"><b>' + esc(doc.title) + "</b></a>" +
+              '<div class="small">' + (doc.doc_date ? "от " + ruDate(doc.doc_date) : "") + (doc.file_size ? (doc.doc_date ? " · " : "") + fmtSize(doc.file_size) : "") + (doc.note ? " · " + esc(doc.note) : "") + "</div></div>" +
+              '<a class="btn sm" href="' + esc(doc.url) + '" target="_blank" rel="noopener">Открыть ↗</a></div>';
+          });
+          h += "</div>";
+        });
+      } else {
+        h += '<div class="mut">Документы (Устав, сметы, протоколы собраний) появятся здесь сразу после публикации в Кабинете казначея.</div>';
+      }
+      h += "</div>";
+    } else {
+      // Контакты правления
+      h += '<div class="card"><div class="card-h"><h3>Контакты</h3></div><div class="kv">' +
+        '<div class="k">Председатель</div><div class="v">Гладышева Ольга Михайловна · <a href="tel:+79229176134">+7 (922) 917-61-34</a></div>' +
+        '<div class="k">Казначей</div><div class="v"><a href="tel:+79128258878">+7 (912) 825-88-78</a></div>' +
+        '<div class="k">Электрик</div><div class="v"><a href="tel:+79229039121">+7 (922) 903-91-21</a></div>' +
+        '<div class="k">Официальная почта</div><div class="v"><a href="mailto:kolospay@yandex.ru">kolospay@yandex.ru</a></div>' +
+        '<div class="k">Сообщество ВКонтакте</div><div class="v"><a href="https://vk.ru/kolos_1" target="_blank" rel="noopener">vk.ru/kolos_1 ↗</a></div>' +
+        '<div class="k">Адрес</div><div class="v">610912, Кировская область, г. Киров, пос. Дороничи</div>' +
+      "</div></div>";
+
+      // Банковские реквизиты СНТ
+      h += '<div class="card"><div class="card-h"><h3>Банковские реквизиты СНТ</h3><button type="button" class="btn sm" id="copyBankBtn">Скопировать</button></div><div class="kv">' +
+        '<div class="k">Получатель</div><div class="v">' + esc(d.recipient) + "</div>" +
+        '<div class="k">ИНН / КПП</div><div class="v num">' + esc(d.inn) + " / " + esc(d.kpp) + "</div>" +
+        '<div class="k">Юридический адрес</div><div class="v">610912, г. Киров, пос. Дороничи</div>' +
+        '<div class="k">Банк</div><div class="v">' + esc(d.bank) + "</div>" +
+        '<div class="k">БИК</div><div class="v num">' + esc(d.bik) + "</div>" +
+        '<div class="k">Расчётный счёт</div><div class="v num">' + esc(d.account) + "</div>" +
+        '<div class="k">Корр. счёт</div><div class="v num">' + esc(d.corr_account) + "</div>" +
+      "</div></div>";
+
+      // Справочная информация об СНТ
+      h += '<div class="card"><div class="card-h"><h3>Справочная информация об СНТ «Колос-1»</h3></div>' +
+        '<div class="kv">' +
+          '<div class="k">Всего участков</div><div class="v num">165</div>' +
+          '<div class="k">Квартал № 1</div><div class="v num">158 участков · площадь участков 96 594 м² · территория общего пользования и дорог 19 977 м² · общая площадь 116 571 м²</div>' +
+          '<div class="k">Квартал № 2</div><div class="v num">7 участков · площадь участков 7 278 м²</div>' +
+          '<div class="k">Общая длина улиц</div><div class="v num">3 760 м</div>' +
+        "</div>" +
+        '<details style="margin-top:10px"><summary>Протяжённость улиц по списку (12 улиц)</summary>' +
+          '<div class="tbl-wrap" style="margin-top:6px"><table class="tbl">' +
+            [["ул. Центральная","490 м"],["ул. Вишневая","90 м"],["ул. Трудовая","165 м"],["ул. Садовая","180 м"],
+             ["ул. Цветочная","205 м"],["ул. Прудная","215 м"],["ул. Лесная","155 м"],["ул. Озерная","195 м"],
+             ["ул. Барская","450 м"],["пер. Барский","445 м"],["ул. Янтарная","1 010 м"],["ул. Малая Барская","160 м"]]
+            .map(function (r) { return "<tr><td>" + r[0] + '</td><td class="r">' + r[1] + "</td></tr>"; }).join("") +
+          "</table></div></details>" +
+        '<div class="small" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">Разработка схемы участков и портала — Буяков Сергей. Замечания и предложения: <a href="mailto:bs26@ya.ru">bs26@ya.ru</a></div>' +
+      "</div>";
+    }
 
     return h;
   }
@@ -839,7 +865,7 @@
     if ($("goPayDebt")) $("goPayDebt").onclick = function () { state.paySub = "fee"; setTab("pay"); };
     if ($("goPayAny")) $("goPayAny").onclick = function () { state.paySub = "fee"; setTab("pay"); };
     if ($("goPayEl")) $("goPayEl").onclick = function () { state.paySub = "electricity"; setTab("pay"); };
-    if ($("goAllNews")) $("goAllNews").onclick = function () { setTab("info"); };
+    if ($("goAllNews")) $("goAllNews").onclick = function () { state.infoSub = "news"; setTab("info"); };
     if ($("plotPlanImg")) $("plotPlanImg").onclick = function () {
       $("planDialogTitle").textContent = "План участка № " + state.plotNo;
       $("planDialogImg").src = this.src;
@@ -978,9 +1004,12 @@
       ].join("\n"), "Реквизиты и назначение скопированы");
     };
 
-    // Map handlers
+    // Map & Info handlers
     document.querySelectorAll(".mapSubBtn").forEach(function (b) {
       b.onclick = function () { state.mapSub = b.dataset.m; render(); };
+    });
+    document.querySelectorAll(".infoSubBtn").forEach(function (b) {
+      b.onclick = function () { state.infoSub = b.dataset.s; render(); };
     });
 
     // Finance handlers
